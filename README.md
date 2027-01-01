@@ -35,6 +35,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 
 - Tablero de **10 × 20** celdas.
 - Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados.
+- **Piezas especiales**: pentominós `+`, `U`, `Y`, un bloque `1×1` de recompensa y un `3×3` hueco de reto.
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
@@ -99,6 +100,16 @@ Además, el botón **Modo claro / Modo oscuro** (esquina superior derecha) alter
 
 `C` o `Shift` guarda la pieza actual en el panel **HOLD**; si ya había una, se intercambian. La pieza guardada vuelve en su orientación inicial. Solo se puede usar una vez por pieza: el panel se atenúa hasta que la pieza actual se fija.
 
+### Piezas especiales
+
+| Pieza     | Cuándo aparece                                   |
+| --------- | ------------------------------------------------ |
+| `+` `U` `Y` | Al azar (8 % en conjunto)                      |
+| `1×1`     | Como siguiente pieza tras un Tetris (recompensa) |
+| `3×3` hueca | Cada 20 líneas (reto)                          |
+
+Se configuran en `pieces.js` (`PENTOMINO_CHANCE`, `HOLLOW_EVERY`).
+
 ---
 
 ## Cómo funciona
@@ -121,11 +132,12 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 
 - `game.js`: núcleo del juego y registro de eventos (`on` / `emit`).
 - `hold.js`: sistema de Hold.
+- `pieces.js`: piezas especiales y cuándo aparecen.
 - `main.js`: se carga el último y arranca la partida.
 
 El núcleo, a grandes rasgos:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7) que identifica la pieza.
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color que identifica la pieza.
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
@@ -177,6 +189,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── style.css       # Estilos del juego (dark theme)
 ├── game.js         # Núcleo del Tetris y eventos
 ├── hold.js         # Reserva de pieza
+├── pieces.js       # Piezas especiales
 ├── main.js         # Arranque
 └── README.md
 ```
