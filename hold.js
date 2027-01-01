@@ -15,7 +15,7 @@ function drawHold() {
 function holdPiece(force) {
   if (holdUsed && !force) return;
   const stored = held;
-  held = createPiece(current.type); // vuelve a su orientación inicial
+  held = freshPiece(current); // vuelve a su orientación inicial
   holdUsed = true;
   enterPiece(stored || takeNext());
   dropAccum = 0;

@@ -82,6 +82,13 @@ function createPiece(type) {
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
 
+// Copia en la posición y orientación iniciales
+function freshPiece({ type, power }) {
+  const piece = createPiece(type);
+  if (power) piece.power = power;
+  return piece;
+}
+
 function fillQueue() {
   while (queue.length < QUEUE_SIZE) queue.push(createPiece(randomType()));
 }
@@ -141,11 +148,13 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+let isRowComplete = row => row.every(v => v !== 0);
+
 // Devuelve cuántas líneas se eliminaron; los puntos se calculan en lockPiece()
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(v => v !== 0)) {
+    if (isRowComplete(board[r])) {
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
@@ -275,7 +284,7 @@ function drawPiece(context, piece, x, y, size, alpha) {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(context, x + c, y + r, shape[r][c], size, alpha);
-  emit('drawPiece', { context, piece, x, y, size });
+  emit('drawPiece', { context, piece, x, y, size, alpha });
 }
 
 // Dibuja una pieza centrada en un canvas de 4×4 celdas de 30px
@@ -336,7 +345,14 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  emit('tick', dt);
+  if (gameOver) {
+    draw();
+    return;
+  }
+  const gravity = { dt }; // los scripts pueden frenar o detener la caída
+  emit('gravity', gravity);
+  dropAccum += gravity.dt;
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!moveCurrent(0, 1)) lockPiece();

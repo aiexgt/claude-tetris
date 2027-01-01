@@ -40,6 +40,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
+- **Power-ups**: bomba, rayo, tinte, gravedad y congelar.
 - **Hold**: reserva la pieza actual para usarla más tarde.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
@@ -110,6 +111,20 @@ Además, el botón **Modo claro / Modo oscuro** (esquina superior derecha) alter
 
 Se configuran en `pieces.js` (`PENTOMINO_CHANCE`, `HOLLOW_EVERY`).
 
+### Power-ups
+
+Cada 5 líneas (`POWER_EVERY` en `powerups.js`), la siguiente pieza es un bloque `1×1` especial. El efecto se activa al fijarse:
+
+| Icono | Power-up | Efecto |
+| ----- | -------- | ------ |
+| 💣 | Bomba | Destruye el área 3×3 alrededor del bloque |
+| ↔ / ↕ | Rayo | Borra la fila o la columna completa; la tecla de rotar alterna |
+| 🎨 | Tinte | El color del bloque de debajo (o el más común) se convierte en comodín |
+| ⬇ | Gravedad | Compacta los huecos de cada columna |
+| ❄ | Congelar | Detiene la caída automática durante 5 s |
+
+Una fila con al menos un **comodín** se limpia aunque le falte una celda. Las filas que borran la bomba o el rayo no cuentan como líneas.
+
 ---
 
 ## Cómo funciona
@@ -133,6 +148,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 - `game.js`: núcleo del juego y registro de eventos (`on` / `emit`).
 - `hold.js`: sistema de Hold.
 - `pieces.js`: piezas especiales y cuándo aparecen.
+- `powerups.js`: power-ups y comodines.
 - `main.js`: se carga el último y arranca la partida.
 
 El núcleo, a grandes rasgos:
@@ -190,6 +206,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── game.js         # Núcleo del Tetris y eventos
 ├── hold.js         # Reserva de pieza
 ├── pieces.js       # Piezas especiales
+├── powerups.js     # Power-ups
 ├── main.js         # Arranque
 └── README.md
 ```
