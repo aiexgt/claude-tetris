@@ -191,6 +191,21 @@ body {
   cursor: default;
 }
 
+.menu-btn.centered {
+  text-align: center;
+}
+
+#overlay-title.won {
+  color: var(--accent);
+}
+
+.objective-progress {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 /* ---- Efectos ---- */
 #board.shake {
   animation: shake 0.25s linear;

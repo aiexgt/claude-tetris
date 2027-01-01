@@ -21,6 +21,9 @@ const POWERS = {
 
 let nextPowerAt, powerPending, freezeLeft;
 
+// Bloques que ningún power-up puede quitar ni mover; un desafío lo sustituye
+let isProtected = () => false;
+
 function createPower(power) {
   return freshPiece({ type: POWER, power });
 }
@@ -28,12 +31,15 @@ function createPower(power) {
 function applyBomb({ x, y }) {
   for (let r = y - 1; r <= y + 1; r++)
     for (let c = x - 1; c <= x + 1; c++)
-      if (r >= 0 && r < ROWS && c >= 0 && c < COLS) board[r][c] = 0;
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS && !isProtected(board[r][c])) board[r][c] = 0;
 }
 
 function applyRay({ x, y, axis }) {
   if (axis === 'col') {
-    for (let r = 0; r < ROWS; r++) board[r][x] = 0;
+    for (let r = 0; r < ROWS; r++) if (!isProtected(board[r][x])) board[r][x] = 0;
+  } else if (board.slice(0, y + 1).some(row => row.some(isProtected))) {
+    // bajar las filas de encima movería bloques protegidos: solo se vacía
+    board[y] = board[y].map(v => (isProtected(v) ? v : 0));
   } else {
     board.splice(y, 1);
     board.unshift(new Array(COLS).fill(0));
@@ -42,7 +48,7 @@ function applyRay({ x, y, axis }) {
 
 function applyTint({ x, y }) {
   board[y][x] = 0;
-  const tintable = v => v && v !== WILD;
+  const tintable = v => v && v !== WILD && !isProtected(v);
   let color = board[y + 1]?.[x];
   if (!tintable(color)) {
     const count = {};
@@ -60,6 +66,10 @@ function applyGravity({ x, y }) {
     for (let r = ROWS - 1; r >= 0; r--) {
       const v = board[r][c];
       if (!v) continue;
+      if (isProtected(v)) {
+        free = r - 1;
+        continue;
+      }
       board[r][c] = 0;
       board[free--][c] = v;
     }

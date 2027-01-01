@@ -41,6 +41,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Power-ups**: bomba, rayo, tinte, gravedad y congelar.
+- **Modo desafío**: cinco retos con objetivo, además del modo clásico.
 - **Habilidades**: una barra de energía que se gasta en ventajas puntuales.
 - **Hold**: reserva la pieza actual para usarla más tarde.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
@@ -154,6 +155,21 @@ Cada línea limpiada llena un 20 % de la barra **ENERGY**. Con la barra llena, `
 
 La energía solo se gasta si la habilidad se puede aplicar (las que no, aparecen desactivadas).
 
+### Modos de juego
+
+Al abrir el juego se elige el modo (clic o teclas `1`–`6`). **Reiniciar** repite el mismo modo y **Cambiar de modo** vuelve al menú.
+
+| Modo | Objetivo | Reglas |
+| ---- | -------- | ------ |
+| Clásico | Sin objetivo | Partida libre |
+| 40 líneas | Limpiar 40 líneas | Se pierde si pasan 2 minutos |
+| Basura ascendente | Sobrevivir 2 minutos | Cada 10 s sube una fila con un hueco |
+| Bloques fijos | Eliminar los bloques pre-colocados | Solo desaparecen al completar su fila; bomba, rayo y gravedad no los afectan |
+| Piezas invisibles | Limpiar 20 líneas | Las piezas fijadas no se ven hasta terminar |
+| Rotación inversa | Limpiar 30 líneas | Empieza en nivel 5; desde el nivel 6 se rota al revés |
+
+Los tiempos se detienen en pausa. Hold, power-ups, combos y habilidades funcionan en todos los modos.
+
 ---
 
 ## Cómo funciona
@@ -166,7 +182,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Overlays para el menú de modos, el menú de habilidades, la **PAUSA** y el final de partida.
 
 ### 2. `style.css`
 
@@ -181,6 +197,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 - `combo.js`: puntuación encadenada y bonus.
 - `effects.js`: efectos visuales y sonido.
 - `abilities.js`: energía y habilidades.
+- `challenges.js`: menú de modos y desafíos.
 - `main.js`: se carga el último y arranca la partida.
 
 El núcleo, a grandes rasgos:
@@ -192,7 +209,7 @@ El núcleo, a grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: el nivel sube cada 10 líneas (desde el nivel inicial del modo); la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego
@@ -200,6 +217,7 @@ El núcleo, a grandes rasgos:
 ```
 init()
   ├─ createBoard()                  → matriz vacía
+  ├─ emit('reset')                  → cada script reinicia su estado
   ├─ fillQueue()                    → cola de piezas siguientes
   ├─ spawn()                        → saca la primera de la cola
   └─ requestAnimationFrame(loop)
@@ -242,6 +260,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── combo.js        # Combos y bonus
 ├── effects.js      # Efectos y sonido
 ├── abilities.js    # Habilidades
+├── challenges.js   # Modos de juego
 ├── main.js         # Arranque
 └── README.md
 ```

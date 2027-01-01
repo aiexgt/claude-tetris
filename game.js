@@ -41,6 +41,7 @@ const PIECES = [
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const QUEUE_SIZE = 5;
 const STANDARD_TYPES = 7;
+const MAX_FRAME_MS = 250; // evita saltos al volver de otra pestaña
 
 // ---- Eventos ----
 // Cada funcionalidad vive en su propio script y se engancha aquí.
@@ -67,6 +68,10 @@ const themeText = document.getElementById('theme-text');
 let theme = 'dark';
 let gridColor = '#22222e';
 let ghostAlpha = 0.2;
+
+// Nivel de partida; un desafío puede cambiarlo antes de init()
+let startLevel = 1;
+const speedFor = lv => Math.max(100, 1000 - (lv - 1) * 90);
 
 let board, current, queue, score, lines, level, paused, menuOpen, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -129,8 +134,11 @@ function moveCurrent(dx, dy) {
   return true;
 }
 
+// Giro aplicado al pulsar rotar; otros scripts pueden sustituirlo
+let rotateShape = rotateCW;
+
 function tryRotate() {
-  const rotated = rotateCW(current.shape);
+  const rotated = rotateShape(current.shape);
   const kicks = [0, -1, 1, -2, 2];
   for (const kick of kicks) {
     if (!collide(rotated, current.x + kick, current.y)) {
@@ -148,6 +156,7 @@ function merge() {
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
         board[current.y + r][current.x + c] = current.shape[r][c];
+  current.merged = true;
 }
 
 let isRowComplete = row => row.every(v => v !== 0);
@@ -165,8 +174,8 @@ function clearLines() {
   }
   if (cleared) {
     lines += cleared;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = speedFor(level);
   }
   return cleared;
 }
@@ -270,20 +279,27 @@ function drawGrid() {
   }
 }
 
+let boardVisible = () => true;
+
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
   // board
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      drawBlock(ctx, c, r, board[r][c], BLOCK);
+  if (boardVisible()) {
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        drawBlock(ctx, c, r, board[r][c], BLOCK);
+  }
 
-  // ghost
-  drawPiece(ctx, current, current.x, ghostY(), BLOCK, ghostAlpha);
+  // Una pieza ya fijada (partida ganada) no se vuelve a pintar
+  if (!current.merged) {
+    // ghost
+    drawPiece(ctx, current, current.x, ghostY(), BLOCK, ghostAlpha);
 
-  // current piece
-  drawPiece(ctx, current, current.x, current.y, BLOCK);
+    // current piece
+    drawPiece(ctx, current, current.x, current.y, BLOCK);
+  }
 
   emit('draw');
 }
@@ -328,12 +344,14 @@ function applyTheme(name) {
   }
 }
 
-function endGame() {
+function endGame(title = 'GAME OVER', won = false) {
   gameOver = true;
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
+  overlayTitle.textContent = title;
+  overlayTitle.classList.toggle('won', won);
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  draw();
 }
 
 // Detienen la partida mientras hay un menú abierto (P no la reanuda)
@@ -360,13 +378,14 @@ function togglePause() {
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
+    overlayTitle.classList.remove('won');
     overlayScore.textContent = '';
     overlay.classList.remove('hidden');
   }
 }
 
 function loop(ts) {
-  const dt = ts - lastTime;
+  const dt = Math.min(ts - lastTime, MAX_FRAME_MS);
   lastTime = ts;
   emit('tick', dt);
   if (gameOver) {
@@ -389,11 +408,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   menuOpen = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = speedFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   queue = [];

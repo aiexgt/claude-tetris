@@ -16,6 +16,11 @@
     <h1 class="title">TETRIS</h1>
     <div class="game-container">
       <aside class="panel panel-left">
+        <div class="panel-section hidden" id="objective-section">
+          <span class="label">OBJETIVO</span>
+          <span class="hint" id="objective-text"></span>
+          <span class="objective-progress" id="objective-progress"></span>
+        </div>
         <div class="panel-section">
           <span class="label">HOLD</span>
           <canvas id="hold-canvas" width="120" height="120"></canvas>
@@ -79,11 +84,24 @@
         </div>
       </div>
 
+      <div id="mode-menu" class="overlay hidden">
+        <div class="overlay-box">
+          <p class="menu-title">MODO</p>
+          <button class="menu-btn" id="mode-classic"><kbd>1</kbd> Clásico</button>
+          <button class="menu-btn" id="mode-sprint"><kbd>2</kbd> 40 líneas en 2 min</button>
+          <button class="menu-btn" id="mode-garbage"><kbd>3</kbd> Basura ascendente</button>
+          <button class="menu-btn" id="mode-fixed"><kbd>4</kbd> Bloques fijos</button>
+          <button class="menu-btn" id="mode-invisible"><kbd>5</kbd> Piezas invisibles</button>
+          <button class="menu-btn" id="mode-reverse"><kbd>6</kbd> Rotación inversa</button>
+        </div>
+      </div>
+
       <div id="overlay" class="overlay hidden">
         <div class="overlay-box">
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
           <button id="restart-btn">Reiniciar</button>
+          <button id="menu-btn" class="menu-btn centered">Cambiar de modo</button>
         </div>
       </div>
     </div>
@@ -96,6 +114,7 @@
   <script src="combo.js"></script>
   <script src="effects.js"></script>
   <script src="abilities.js"></script>
+  <script src="challenges.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
