@@ -48,6 +48,12 @@ jobs:
             - No puedes ver imágenes ni abrir enlaces. Si el issue depende de ellos, indícalo.
             - No uses menciones con @.
             - Escribe en español.
+            - Tu respuesta se publica como comentario en el issue: el texto de cada campo debe estar
+              en Markdown que GitHub pueda interpretar (GitHub Flavored Markdown). Pon entre
+              comillas invertidas los nombres de archivos, funciones y variables, y usa bloques de
+              código con su lenguaje para fragmentos de varias líneas, solo en los campos que no son
+              listas. No añadas encabezados. Cada elemento de una lista va en una sola línea, sin
+              viñeta ni numeración al inicio: el comentario ya la pone.
 
             Campos de la respuesta:
             - tipo: bug (algo no funciona), enhancement (mejora o función nueva), documentation,
