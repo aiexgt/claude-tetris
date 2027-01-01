@@ -40,6 +40,12 @@ on('locked', ({ cleared }) => {
   }
 });
 
+on('snapshot', snap => { snap.nextHollowAt = nextHollowAt; });
+on('restore', snap => {
+  nextHollowAt = snap.nextHollowAt;
+  rewards = [];
+});
+
 // Se insertan tras el spawn para que se vean en NEXT antes de salir
 on('spawned', () => {
   if (!rewards.length) return;

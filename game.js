@@ -68,7 +68,7 @@ let theme = 'dark';
 let gridColor = '#22222e';
 let ghostAlpha = 0.2;
 
-let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, queue, score, lines, level, paused, menuOpen, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -177,9 +177,15 @@ function ghostY() {
   return gy;
 }
 
+// Se anota en la pieza para poder descontarlo si se deshace su colocación
+function addDropScore(points) {
+  score += points;
+  current.dropScore = (current.dropScore || 0) + points;
+}
+
 function hardDrop() {
   const gy = ghostY();
-  score += (gy - current.y) * 2;
+  addDropScore((gy - current.y) * 2);
   if (gy !== current.y) current.spun = false;
   current.y = gy;
   lockPiece();
@@ -187,7 +193,7 @@ function hardDrop() {
 
 function softDrop() {
   if (moveCurrent(0, 1)) {
-    score += 1;
+    addDropScore(1);
     updateHUD();
   } else {
     lockPiece();
@@ -330,8 +336,22 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+// Detienen la partida mientras hay un menú abierto (P no la reanuda)
+function suspendGame() {
+  menuOpen = true;
+  paused = true;
+  cancelAnimationFrame(animId);
+}
+
+function resumeGame() {
+  menuOpen = false;
+  paused = false;
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+}
+
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || menuOpen) return;
   paused = !paused;
   if (!paused) {
     overlay.classList.add('hidden');
@@ -371,6 +391,7 @@ function init() {
   lines = 0;
   level = 1;
   paused = false;
+  menuOpen = false;
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;

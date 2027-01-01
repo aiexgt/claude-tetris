@@ -35,6 +35,17 @@ on('locked', () => {
 
 on('theme', drawHold);
 
+on('snapshot', snap => {
+  snap.held = held && freshPiece(held);
+  snap.holdUsed = holdUsed;
+});
+
+on('restore', snap => {
+  held = snap.held;
+  holdUsed = snap.holdUsed;
+  drawHold();
+});
+
 document.addEventListener('keydown', e => {
   if (paused || gameOver || e.repeat) return;
   if (e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') holdPiece(false);

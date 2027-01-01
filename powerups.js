@@ -99,6 +99,14 @@ on('spawned', () => {
   drawNext();
 });
 
+on('snapshot', snap => {
+  snap.powers = { nextPowerAt, freezeLeft };
+});
+on('restore', snap => {
+  ({ nextPowerAt, freezeLeft } = snap.powers);
+  powerPending = false;
+});
+
 on('tick', dt => { freezeLeft = Math.max(0, freezeLeft - dt); });
 on('gravity', gravity => { if (freezeLeft > 0) gravity.dt = 0; });
 

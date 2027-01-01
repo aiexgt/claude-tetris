@@ -20,6 +20,15 @@
           <span class="label">HOLD</span>
           <canvas id="hold-canvas" width="120" height="120"></canvas>
         </div>
+        <div class="panel-section">
+          <span class="label">ENERGY</span>
+          <div class="energy"><div id="energy-fill"></div></div>
+          <span class="hint" id="energy-hint"></span>
+        </div>
+        <div class="panel-section hidden" id="preview-section">
+          <span class="label">SIGUIENTES 5</span>
+          <canvas id="preview-canvas" width="48" height="240"></canvas>
+        </div>
       </aside>
 
       <canvas id="board" width="300" height="600"></canvas>
@@ -51,11 +60,24 @@
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>C</kbd> reservar</li>
+            <li><kbd>E</kbd> habilidad</li>
             <li><kbd>P</kbd> pausa</li>
             <li><kbd>M</kbd> sonido</li>
           </ul>
         </div>
       </aside>
+
+      <div id="ability-menu" class="overlay hidden">
+        <div class="overlay-box">
+          <p class="menu-title">HABILIDAD</p>
+          <button class="menu-btn" id="ability-preview"><kbd>1</kbd> Ver siguientes 5</button>
+          <button class="menu-btn" id="ability-swap"><kbd>2</kbd> Intercambiar pieza</button>
+          <button class="menu-btn" id="ability-slow"><kbd>3</kbd> Ralentizar 10 s</button>
+          <button class="menu-btn" id="ability-undo"><kbd>4</kbd> Deshacer colocación</button>
+          <button class="menu-btn" id="ability-hold"><kbd>5</kbd> Hold extra</button>
+          <button class="menu-btn" id="ability-cancel"><kbd>Esc</kbd> Cancelar</button>
+        </div>
+      </div>
 
       <div id="overlay" class="overlay hidden">
         <div class="overlay-box">
@@ -73,6 +95,7 @@
   <script src="powerups.js"></script>
   <script src="combo.js"></script>
   <script src="effects.js"></script>
+  <script src="abilities.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

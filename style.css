@@ -117,7 +117,8 @@ body {
 }
 
 #next-canvas,
-#hold-canvas {
+#hold-canvas,
+#preview-canvas {
   display: block;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -130,6 +131,64 @@ body {
 
 #hold-canvas.locked {
   opacity: 0.35;
+}
+
+/* ---- Energía y menús ---- */
+.hidden {
+  display: none !important;
+}
+
+#preview-canvas {
+  align-self: center;
+}
+
+.energy {
+  height: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#energy-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.menu-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.menu-btn {
+  width: 220px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.menu-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* ---- Efectos ---- */

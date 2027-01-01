@@ -26,6 +26,9 @@ on('reset', () => {
 
 on('beforeLock', piece => { tspin = isTSpin(piece); });
 
+on('snapshot', snap => { snap.combo = { combo, b2b }; });
+on('restore', snap => { ({ combo, b2b } = snap.combo); });
+
 // Ajusta result.points antes de que se sumen a la puntuación
 on('scoring', result => {
   const { cleared, level: lv } = result;

@@ -41,6 +41,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Power-ups**: bomba, rayo, tinte, gravedad y congelar.
+- **Habilidades**: una barra de energía que se gasta en ventajas puntuales.
 - **Hold**: reserva la pieza actual para usarla más tarde.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Combos y bonus**: multiplicador encadenado, T-spin, B2B Tetris y Perfect Clear, con efectos visuales y sonoros.
@@ -92,6 +93,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `P`       | Pausar / reanudar                 |
 | `C` o `Shift` | Reservar / intercambiar pieza (hold) |
 | `M`       | Activar / silenciar el sonido     |
+| `E`       | Usar una habilidad (energía llena) |
 
 Además, el botón **Modo claro / Modo oscuro** (esquina superior derecha) alterna el tema. Por defecto el juego usa el modo oscuro; el tema no se guarda entre visitas y Reiniciar no lo modifica. Los colores de cada tema son variables CSS en `style.css` (`:root` y `[data-theme="light"]`).
 
@@ -138,6 +140,20 @@ Una fila con al menos un **comodín** se limpia aunque le falte una celda. Las f
 
 Los encadenados muestran texto flotante, destello y sacudida, y suenan con tonos generados con WebAudio (`M` silencia).
 
+### Habilidades
+
+Cada línea limpiada llena un 20 % de la barra **ENERGY**. Con la barra llena, `E` pausa la partida y abre un menú (`1`–`5`, o `Esc` para cancelar):
+
+| Tecla | Habilidad | Efecto |
+| ----- | --------- | ------ |
+| `1` | Ver siguientes 5 | Muestra las 5 piezas siguientes durante 5 piezas |
+| `2` | Intercambiar | Cambia la pieza actual por otra estándar al azar |
+| `3` | Ralentizar | La caída va 3 veces más lenta durante 10 s |
+| `4` | Deshacer | Deshace la última colocación y devuelve esa pieza |
+| `5` | Hold extra | Hace hold aunque ya lo hayas usado en este turno |
+
+La energía solo se gasta si la habilidad se puede aplicar (las que no, aparecen desactivadas).
+
 ---
 
 ## Cómo funciona
@@ -164,6 +180,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 - `powerups.js`: power-ups y comodines.
 - `combo.js`: puntuación encadenada y bonus.
 - `effects.js`: efectos visuales y sonido.
+- `abilities.js`: energía y habilidades.
 - `main.js`: se carga el último y arranca la partida.
 
 El núcleo, a grandes rasgos:
@@ -224,6 +241,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── powerups.js     # Power-ups
 ├── combo.js        # Combos y bonus
 ├── effects.js      # Efectos y sonido
+├── abilities.js    # Habilidades
 ├── main.js         # Arranque
 └── README.md
 ```
