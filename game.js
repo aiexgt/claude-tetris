@@ -125,6 +125,7 @@ function moveCurrent(dx, dy) {
   if (collide(current.shape, current.x + dx, current.y + dy)) return false;
   current.x += dx;
   current.y += dy;
+  current.spun = false;
   return true;
 }
 
@@ -135,6 +136,7 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      current.spun = true; // lo último que hizo la pieza fue rotar
       emit('rotated', current);
       return;
     }
@@ -178,6 +180,7 @@ function ghostY() {
 function hardDrop() {
   const gy = ghostY();
   score += (gy - current.y) * 2;
+  if (gy !== current.y) current.spun = false;
   current.y = gy;
   lockPiece();
 }

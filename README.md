@@ -43,6 +43,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Power-ups**: bomba, rayo, tinte, gravedad y congelar.
 - **Hold**: reserva la pieza actual para usarla más tarde.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
+- **Combos y bonus**: multiplicador encadenado, T-spin, B2B Tetris y Perfect Clear, con efectos visuales y sonoros.
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Modo oscuro / claro**: arranca en oscuro y un interruptor (arriba a la derecha) cambia el tema.
@@ -90,6 +91,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 | `C` o `Shift` | Reservar / intercambiar pieza (hold) |
+| `M`       | Activar / silenciar el sonido     |
 
 Además, el botón **Modo claro / Modo oscuro** (esquina superior derecha) alterna el tema. Por defecto el juego usa el modo oscuro; el tema no se guarda entre visitas y Reiniciar no lo modifica. Los colores de cada tema son variables CSS en `style.css` (`:root` y `[data-theme="light"]`).
 
@@ -125,6 +127,17 @@ Cada 5 líneas (`POWER_EVERY` en `powerups.js`), la siguiente pieza es un bloque
 
 Una fila con al menos un **comodín** se limpia aunque le falte una celda. Las filas que borran la bomba o el rayo no cuentan como líneas.
 
+### Combos y multiplicadores
+
+| Mecánica      | Regla |
+| ------------- | ----- |
+| Combo         | Colocaciones seguidas que limpian líneas multiplican sus puntos: x1, x2, x3… |
+| T-spin        | Pieza T cuyo último movimiento fue rotar, con 3 de las 4 esquinas ocupadas: 400 / 800 / 1200 / 1600 × nivel (0–3 líneas) en lugar de la puntuación normal |
+| B2B Tetris    | Un Tetris tras otro vale ×1,5. Lo rompe limpiar menos de 4 líneas; colocar sin limpiar no |
+| Perfect Clear | Dejar el tablero vacío suma 2000 × nivel |
+
+Los encadenados muestran texto flotante, destello y sacudida, y suenan con tonos generados con WebAudio (`M` silencia).
+
 ---
 
 ## Cómo funciona
@@ -149,6 +162,8 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 - `hold.js`: sistema de Hold.
 - `pieces.js`: piezas especiales y cuándo aparecen.
 - `powerups.js`: power-ups y comodines.
+- `combo.js`: puntuación encadenada y bonus.
+- `effects.js`: efectos visuales y sonido.
 - `main.js`: se carga el último y arranca la partida.
 
 El núcleo, a grandes rasgos:
@@ -207,6 +222,8 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── hold.js         # Reserva de pieza
 ├── pieces.js       # Piezas especiales
 ├── powerups.js     # Power-ups
+├── combo.js        # Combos y bonus
+├── effects.js      # Efectos y sonido
 ├── main.js         # Arranque
 └── README.md
 ```
