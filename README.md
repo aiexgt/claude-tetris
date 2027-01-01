@@ -39,6 +39,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
+- **Hold**: reserva la pieza actual para usarla más tarde.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
@@ -86,14 +87,23 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
+| `C` o `Shift` | Reservar / intercambiar pieza (hold) |
 
 Además, el botón **Modo claro / Modo oscuro** (esquina superior derecha) alterna el tema. Por defecto el juego usa el modo oscuro; el tema no se guarda entre visitas y Reiniciar no lo modifica. Los colores de cada tema son variables CSS en `style.css` (`:root` y `[data-theme="light"]`).
 
 ---
 
+## Funcionalidades
+
+### Hold
+
+`C` o `Shift` guarda la pieza actual en el panel **HOLD**; si ya había una, se intercambian. La pieza guardada vuelve en su orientación inicial. Solo se puede usar una vez por pieza: el panel se atenúa hasta que la pieza actual se fija.
+
+---
+
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+Los scripts son clásicos (sin módulos) y comparten el ámbito global:
 
 ### 1. `index.html`
 
@@ -107,9 +117,13 @@ Define la estructura visual:
 
 Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
 
-### 3. `game.js`
+### 3. Scripts
 
-Contiene toda la lógica del juego. A grandes rasgos:
+- `game.js`: núcleo del juego y registro de eventos (`on` / `emit`).
+- `hold.js`: sistema de Hold.
+- `main.js`: se carga el último y arranca la partida.
+
+El núcleo, a grandes rasgos:
 
 - **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7) que identifica la pieza.
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
@@ -126,8 +140,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ```
 init()
   ├─ createBoard()                  → matriz vacía
-  ├─ next = randomPiece()
-  ├─ spawn()                        → mueve next a current y genera nueva next
+  ├─ fillQueue()                    → cola de piezas siguientes
+  ├─ spawn()                        → saca la primera de la cola
   └─ requestAnimationFrame(loop)
         ↓
    loop(timestamp)
@@ -161,7 +175,9 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Núcleo del Tetris y eventos
+├── hold.js         # Reserva de pieza
+├── main.js         # Arranque
 └── README.md
 ```
 

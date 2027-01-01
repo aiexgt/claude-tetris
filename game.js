@@ -39,6 +39,14 @@ const PIECES = [
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+const QUEUE_SIZE = 5;
+const STANDARD_TYPES = 7;
+
+// ---- Eventos ----
+// Cada funcionalidad vive en su propio script y se engancha aquí.
+const listeners = {};
+function on(event, fn) { (listeners[event] ||= []).push(fn); }
+function emit(event, data) { (listeners[event] || []).forEach(fn => fn(data)); }
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -60,16 +68,28 @@ let theme = 'dark';
 let gridColor = '#22222e';
 let ghostAlpha = 0.2;
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+// Tipo de la próxima pieza aleatoria; otros scripts pueden sustituirlo
+let randomType = () => Math.floor(Math.random() * STANDARD_TYPES) + 1;
+
+function createPiece(type) {
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function fillQueue() {
+  while (queue.length < QUEUE_SIZE) queue.push(createPiece(randomType()));
+}
+
+function takeNext() {
+  const piece = queue.shift();
+  fillQueue();
+  return piece;
 }
 
 function collide(shape, ox, oy) {
@@ -94,6 +114,13 @@ function rotateCW(shape) {
   return result;
 }
 
+function moveCurrent(dx, dy) {
+  if (collide(current.shape, current.x + dx, current.y + dy)) return false;
+  current.x += dx;
+  current.y += dy;
+  return true;
+}
+
 function tryRotate() {
   const rotated = rotateCW(current.shape);
   const kicks = [0, -1, 1, -2, 2];
@@ -101,6 +128,7 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      emit('rotated', current);
       return;
     }
   }
@@ -113,6 +141,7 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+// Devuelve cuántas líneas se eliminaron; los puntos se calculan en lockPiece()
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -125,11 +154,10 @@ function clearLines() {
   }
   if (cleared) {
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
-    updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -146,8 +174,7 @@ function hardDrop() {
 }
 
 function softDrop() {
-  if (!collide(current.shape, current.x, current.y + 1)) {
-    current.y++;
+  if (moveCurrent(0, 1)) {
     score += 1;
     updateHUD();
   } else {
@@ -156,24 +183,44 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const piece = current;
+  emit('beforeLock', piece);
   merge();
-  clearLines();
+  emit('merged', piece);
+  const levelBefore = level;
+  const cleared = clearLines();
+  const result = {
+    piece,
+    cleared,
+    level: levelBefore,
+    points: LINE_SCORES[Math.min(cleared, 4)] * levelBefore,
+  };
+  emit('scoring', result);
+  score += result.points;
+  updateHUD();
+  emit('locked', result);
+  if (gameOver) return;
   spawn();
+  emit('spawned');
 }
 
-function spawn() {
-  current = next;
-  next = randomPiece();
+function enterPiece(piece) {
+  current = piece;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
   drawNext();
 }
 
+function spawn() {
+  enterPiece(takeNext());
+}
+
 function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  emit('hud');
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -215,27 +262,33 @@ function draw() {
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
   // ghost
-  const gy = ghostY();
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, ghostAlpha);
+  drawPiece(ctx, current, current.x, ghostY(), BLOCK, ghostAlpha);
 
   // current piece
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+  drawPiece(ctx, current, current.x, current.y, BLOCK);
+
+  emit('draw');
+}
+
+function drawPiece(context, piece, x, y, size, alpha) {
+  const { shape } = piece;
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      drawBlock(context, x + c, y + r, shape[r][c], size, alpha);
+  emit('drawPiece', { context, piece, x, y, size });
+}
+
+// Dibuja una pieza centrada en un canvas de 4×4 celdas de 30px
+function drawPreview(context, piece) {
+  context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+  if (!piece) return;
+  const offX = (4 - piece.shape[0].length) / 2;
+  const offY = Math.floor((4 - piece.shape.length) / 2);
+  drawPiece(context, piece, offX, offY, 30);
 }
 
 function drawNext() {
-  const NB = 30;
-  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  const shape = next.shape;
-  const offX = Math.floor((4 - shape[0].length) / 2);
-  const offY = Math.floor((4 - shape.length) / 2);
-  for (let r = 0; r < shape.length; r++)
-    for (let c = 0; c < shape[r].length; c++)
-      drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+  drawPreview(nextCtx, queue[0]);
 }
 
 function applyTheme(name) {
@@ -250,9 +303,10 @@ function applyTheme(name) {
   themeIcon.textContent = light ? '☾' : '☀';
   themeText.textContent = light ? 'Modo oscuro' : 'Modo claro';
   // Repintar para que el cambio se vea en pausa y en Game Over
-  if (current && next) {
+  if (current) {
     draw();
     drawNext();
+    emit('theme');
   }
 }
 
@@ -285,11 +339,7 @@ function loop(ts) {
   dropAccum += dt;
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
-    if (!collide(current.shape, current.x, current.y + 1)) {
-      current.y++;
-    } else {
-      lockPiece();
-    }
+    if (!moveCurrent(0, 1)) lockPiece();
   }
   draw();
   if (gameOver) return;
@@ -306,7 +356,9 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
-  next = randomPiece();
+  queue = [];
+  emit('reset');
+  fillQueue();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
@@ -319,10 +371,10 @@ document.addEventListener('keydown', e => {
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      moveCurrent(-1, 0);
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      moveCurrent(1, 0);
       break;
     case 'ArrowDown':
       softDrop();
@@ -345,7 +397,3 @@ themeToggle.addEventListener('click', () => {
   applyTheme(theme === 'dark' ? 'light' : 'dark');
   themeToggle.blur(); // evita que Space/flechas vuelvan a activar el botón
 });
-
-applyTheme('dark');
-
-init();
