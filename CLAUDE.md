@@ -16,17 +16,24 @@ Verify behavior changes by playing in the browser.
 
 ## Architecture
 
-`index.html` holds the DOM, `style.css` the dark theme, and `game.js` all the logic. `game.js` is a plain script (not a module) that looks up elements by ID at load time and calls `init()` at the end, so renaming IDs in the HTML breaks it.
+`index.html` holds the DOM and `style.css` the themes. The logic is split into plain scripts (not modules) that share one global scope and look up elements by ID at load time, so renaming IDs in the HTML breaks them.
 
-**State** lives in module-level `let` variables, all reset by `init()`, which also serves as the restart handler. New state must be reset there.
+Load order matters: `game.js` (core) → `hold.js`, `pieces.js`, `powerups.js`, `combo.js`, `effects.js`, `abilities.js`, `challenges.js` → `main.js` (calls `init()`). Handlers for the same event run in that order.
 
-**Piece encoding:** a piece's type (1–7) is also its color index and the value in its shape matrix. `merge()` copies those values into `board`, where `0` means empty. `PIECES` and `COLORS` are parallel arrays with `null` at index 0; changing the number of pieces also means updating the hardcoded `7` in `randomPiece()`.
+**Extension points** (all declared in the core or an earlier script):
 
-**Two drivers mutate state:** the `requestAnimationFrame` loop (gravity) and the `keydown` handler (movement, rotation, drops). Both reach `lockPiece()` → `merge()` → `clearLines()` → `spawn()`, and `spawn()` can call `endGame()`. So game over or pause logic has to work whether it is triggered from inside a frame or from a key event.
+- Events via `on`/`emit`: `reset`, `beforeLock`, `merged`, `scoring` (may change `result.points`), `locked`, `spawned`, `rotated`, `tick`, `gravity` (may change `gravity.dt`), `draw`, `drawPiece`, `hud`, `theme`, `snapshot`/`restore` (undo), `fx`.
+- Reassignable functions: `randomType`, `rotateShape`, `isRowComplete`, `boardVisible`, `isProtected`.
 
-**Rendering:** `draw()` repaints the whole board every frame (grid, locked cells, ghost, current piece). The next-piece canvas is only redrawn from `spawn()`. The HUD is DOM text, updated only when `updateHUD()` is called.
+**State** lives in module-level `let` variables. `init()` is also the restart handler: new state must be reset in a `reset` handler, and state that undo should revert must be saved and restored through `snapshot`/`restore`. The selected mode and `startLevel` survive `init()` on purpose.
 
-**Canvas sizing** is duplicated: if you change `COLS`, `ROWS` or `BLOCK`, update `width`/`height` of `<canvas id="board">` in `index.html` to match. `drawNext()` assumes a 4×4 grid of 30px cells on the 120×120 `#next-canvas`.
+**Piece encoding:** the value in a shape matrix is also the color index and what `merge()` writes into `board` (`0` is empty). Indices: 1–7 standard, 8–12 special pieces, 13 wildcard, 14 garbage, 15 fixed, 16 power-up. Add colors to both `COLORS` and `COLORS_LIGHT`.
+
+**Queue:** `queue[0]` is the NEXT piece. Forced pieces (rewards, power-ups) are unshifted on `spawned` so they show in NEXT first. Use `freshPiece()` to copy a piece; pieces are mutated once in play.
+
+**Two drivers mutate state:** the `requestAnimationFrame` loop (gravity, timers) and `keydown` handlers (one per script, each checking `paused`/`gameOver`). `lockPiece()` and `enterPiece()` can call `endGame()` from either. Menus use `suspendGame()`/`resumeGame()`.
+
+**Canvas sizing** is duplicated: if you change `COLS`, `ROWS` or `BLOCK`, update `width`/`height` of `<canvas id="board">` in `index.html` to match. `drawPreview()` assumes a 4×4 grid of 30px cells on 120×120 canvases.
 
 ## Conventions
 
